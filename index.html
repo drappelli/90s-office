@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1990s home office</title>
+<meta name="claude:search" content="A first-person 3D walk-through of a late-1990s home office on a summer evening, with an ivy wallpaper border and framed posters. Walk around with the keyboard and mouse or touch controls, sit at a curved beech computer workstation, and click things to use them: open drawers, slide the keyboard tray, switch on the beige CRT computer, pick up the corded phone, play the speakers. Like a small interactive 3D diorama or explorable room.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="90s office">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--panel:rgba(20,22,24,.78);--ink:#f3efe6;--muted:#c9c3b6;--accent:#2fa39a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1b1d;color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(10,11,12,.55);z-index:5}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:26px 28px;max-width:440px;width:100%;max-height:calc(100dvh - 24px);overflow:auto}
+h1{margin:0 0 6px;font-size:clamp(26px,5vw,36px);line-height:1.05;font-weight:600}
+.card p{margin:0 0 14px;color:var(--muted)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 20px;font-size:15px}
+.keys dt{font-weight:600;white-space:nowrap}.keys dd{margin:0;color:var(--muted)}
+.mouse-only{display:contents}.touch-only{display:none}@media (pointer:coarse){.touch-only{display:contents}.mouse-only{display:none}}
+button{font:600 16px/1 "IBM Plex Sans",system-ui,sans-serif;color:#fff;background:var(--accent);border:0;border-radius:10px;padding:14px 18px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.ghost{background:var(--panel);border:1px solid rgba(255,255,255,.18)}
+#go{width:100%}
+#bar-wrap{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin:14px 0 8px}
+#bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+#progress{font-size:14px;color:var(--muted)}
+.hud{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:3}
+#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.4);display:none;z-index:3;pointer-events:none}
+body.locked #cross{display:block}
+#label{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);background:var(--panel);padding:6px 12px;border-radius:8px;font-size:14px;z-index:3;pointer-events:none;white-space:nowrap}
+#label[hidden]{display:none}
+#tag{position:fixed;left:16px;top:14px;font-size:14px;color:var(--muted);background:var(--panel);padding:6px 12px;border-radius:8px;z-index:3}
+#gbhint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:14px;background:var(--panel);padding:6px 12px;border-radius:8px;z-index:4;display:none;pointer-events:none;text-align:center;max-width:calc(100vw - 24px)}
+body.gbplay #gbhint{display:block}body.gbplay #lockhint,body.gbplay #cross{display:none!important}
+#lockhint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:14px;background:var(--panel);padding:6px 12px;border-radius:8px;z-index:3;display:none;pointer-events:none}
+body.locked #lockhint{display:block}body.locked .hud{display:none}
+#stick{position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:none;z-index:3;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.6)}
+/* ---- 1990s dialog look for the loading and start screens ---- */
+.overlay.desk{background:rgba(0,112,108,.86);background-image:radial-gradient(rgba(0,0,0,.12) 1px,transparent 1.2px);background-size:3px 3px}
+#loading.desk{background-color:#00706c}
+.win{background:#c3c3c3;color:#000;max-width:460px;width:100%;max-height:calc(100dvh - 24px);overflow:auto;padding:3px;
+  font:15px/1.45 Tahoma,Verdana,"Segoe UI",sans-serif;
+  box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf,6px 6px 0 rgba(0,0,0,.35)}
+.win-title{display:flex;align-items:center;gap:6px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;font-size:14px;padding:4px 4px 4px 6px;user-select:none}
+.win-title .ico{width:16px;height:14px;flex:none;background:#c3c3c3;box-shadow:inset -1px -1px #404040,inset 1px 1px #fff;position:relative}
+.win-title .ico::after{content:"";position:absolute;left:3px;top:3px;width:10px;height:6px;background:#008080;box-shadow:inset 0 0 0 1px #000}
+.win-title span.t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-title .box{width:18px;height:16px;flex:none;background:#c3c3c3;color:#000;font:700 12px/14px Tahoma,Verdana,sans-serif;text-align:center;
+  box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
+.win-body{padding:14px 14px 16px}
+.win h1{font:700 22px/1.2 Tahoma,Verdana,sans-serif;margin:0 0 4px;color:#000}
+.win p{margin:0 0 12px;color:#000}
+.win .group{border:1px solid #808080;box-shadow:1px 1px #fff,inset 1px 1px #fff;padding:12px 10px 8px;margin:16px 0 14px;position:relative}
+.win .group>legend,.win .group>.legend{position:absolute;top:-10px;left:8px;background:#c3c3c3;padding:0 4px;font-size:14px}
+.win .keys{gap:7px 12px;margin:0;font-size:14px}
+.win .keys dt{font-weight:400}
+.win kbd{display:inline-block;min-width:22px;padding:1px 6px;margin-right:3px;background:#dcdcdc;color:#000;font:700 12px/18px Tahoma,Verdana,sans-serif;text-align:center;
+  box-shadow:inset -1px -1px #404040,inset 1px 1px #fff,inset -2px -2px #a0a0a0}
+.win .keys dd{color:#000}
+.win .tip{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.win .credits{font-size:13px;margin:6px 0 0}
+.win .tip::before{content:"i";flex:none;width:22px;height:22px;border-radius:50%;background:#000080;color:#fff;font:italic 700 15px/22px Georgia,serif;text-align:center;box-shadow:1px 1px 0 #808080}
+.win .actions{display:flex;justify-content:flex-end;margin-top:4px}
+.win button{font:400 15px/1 Tahoma,Verdana,sans-serif;color:#000;background:#c3c3c3;border:0;border-radius:0;padding:10px 22px;min-height:40px;min-width:150px;cursor:pointer;
+  box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
+.win button#go{box-shadow:0 0 0 1px #000,inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;font-weight:700;width:auto}
+.win button:active{box-shadow:0 0 0 1px #000,inset 1px 1px #0a0a0a,inset -1px -1px #fff,inset 2px 2px #808080;padding:11px 21px 9px 23px}
+.win button:focus-visible{outline:1px dotted #000;outline-offset:-6px}
+.win .sunken{background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf;padding:3px}
+#bar-wrap.sunken{height:24px;border-radius:0;margin:12px 0 8px;overflow:hidden}
+#bar.blocks{height:100%;width:0;background:repeating-linear-gradient(90deg,#000080 0 12px,transparent 12px 15px);transition:width .2s}
+#progress.status{font-size:14px;color:#000}
+@media (max-width:420px){.win button,.win button#go{min-width:0;width:100%}.win .actions{display:block}}
+@media (prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D view of a 1990s home office"></canvas>
+
+<div id="loading" class="overlay desk"><div class="win" role="dialog" aria-labelledby="load-title">
+  <div class="win-title"><i class="ico" aria-hidden="true"></i><span class="t" id="load-title">Loading - 1990s home office</span></div>
+  <div class="win-body">
+    <p>Loading the room…</p>
+    <div id="bar-wrap" class="sunken"><div id="bar" class="blocks"></div></div>
+    <div id="progress" class="status">Starting</div>
+  </div>
+</div></div>
+
+<div id="start" class="overlay desk" hidden><div class="win" role="dialog" aria-labelledby="start-title">
+  <div class="win-title"><i class="ico" aria-hidden="true"></i><span class="t">HOMEOFFICE.EXE</span>
+    <span class="box" aria-hidden="true">_</span><span class="box" aria-hidden="true">□</span><span class="box" aria-hidden="true">×</span></div>
+  <div class="win-body">
+    <h1 id="start-title">1990s home office</h1>
+    <p>Walk around, sit at the desk and try things out.</p>
+    <div class="group"><span class="legend">Controls</span>
+      <dl class="keys">
+        <span class="mouse-only"><dt>Mouse</dt><dd>Look around (click the room to capture the mouse, <kbd>Esc</kbd> to let go)</dd>
+        <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk · hold <kbd>Shift</kbd> to go faster</dd>
+        <dt>Click / <kbd>E</kbd></dt><dd>Use what you're pointing at</dd>
+        <dt><kbd>C</kbd></dt><dd>Sit at the desk / stand up</dd>
+        <dt><kbd>M</kbd></dt><dd>Mute or unmute the sound from outside</dd></span>
+        <span class="touch-only"><dt>Left thumb</dt><dd>Drag to walk</dd>
+        <dt>Right thumb</dt><dd>Drag to look around</dd>
+        <dt>Tap</dt><dd>Use something</dd></span>
+      </dl>
+    </div>
+    <p class="tip">Try the drawers, keyboard tray, computer, TV, lamp, phone, speakers, printer and CDs. Pick up the Game Boy, or turn on the computer and click its screen, to play DOOM.</p>
+    <p class="credits">Game Boy and computer: <a href="https://github.com/id-Software/DOOM">DOOM</a> by id Software (GNU GPL v2; <a href="doom-source-changes.txt">our changes and how to build it</a>) with <a href="https://freedoom.github.io/">Freedoom</a> game data (<a href="freedoom-license.txt">BSD licence</a>).</p>
+    <div class="actions"><button id="go" type="button">Enter the room</button></div>
+  </div>
+</div></div>
+
+<div id="tag">Rough build · placeholders where assets are still to come</div>
+<div id="gbhint">Arrows move · <kbd>Z</kbd> fire · <kbd>X</kbd> open doors · <kbd>Enter</kbd> start · <kbd>Tab</kbd> map · <kbd>Backspace</kbd> menu · <kbd>Q</kbd> <span id="gbhint-q">put it down</span></div>
+<div id="lockhint">C to sit or stand · M to mute sound · Esc to free the mouse</div>
+<div id="cross"></div>
+<div id="label" hidden></div>
+<div id="stick"><div id="knob"></div></div>
+<div class="hud">
+  <button id="help-btn" class="ghost" type="button" aria-label="Controls">?</button>
+  <button id="seat" type="button">Sit at the desk</button>
+</div>
+<script src="app.js?v=17"></script>
+</body>
+</html>

@@ -1,0 +1,516 @@
+DOOM on the Game Boy in the 1990s home office
+=============================================
+
+The Game Boy plays DOOM, built from id Software's source code release
+(https://github.com/id-Software/DOOM, linuxdoom-1.10), which is licensed under the
+GNU General Public License, version 2. This file is the complete set of changes made to
+that source, and how to build it, so you can rebuild exactly what runs in the room.
+
+Game data: Freedoom: Phase 1 (freedoom1.wad, version 0.13.0, https://freedoom.github.io/),
+under its own BSD-style licence. It is loaded by the game as doomu.wad.
+
+How to build
+------------
+1. Get linuxdoom-1.10 from https://github.com/id-Software/DOOM and apply the patch below
+   (it changes d_main.c, g_game.c, i_system.c and m_misc.c).
+2. Add the four new files below (doom_web.c, i_video_web.c, i_sound_web.c, i_net_web.c) in a
+   folder next to it, and leave out id's i_main.c, i_video.c, i_sound.c and i_net.c.
+3. Compile everything to WebAssembly with zig (pip install ziglang), as in build.sh below.
+4. The page's JavaScript side (the system calls and the drawing, keys and sound) is doom.js below.
+
+build.sh
+--------
+#!/bin/sh
+# Build DOOM for the browser: web/doom.wasm (a WASI "reactor" the page drives; see doom/web/).
+# Needs zig (pip install ziglang). Run from anywhere.
+set -e
+cd "$(dirname "$0")"
+OUT=../web/doom.wasm
+SRC=$(ls src/*.c | grep -v -E 'src/i_(main|video|sound|net)\.c$')
+python3 -m ziglang cc -target wasm32-wasi -O2 -std=gnu89 -mexec-model=reactor \
+  -Wno-implicit-int -Wno-implicit-function-declaration -Wno-int-conversion \
+  -Wno-incompatible-pointer-types -Wno-return-type -Wno-pointer-sign -w \
+  -DNORMALUNIX -DLINUX -Isrc \
+  -Wl,--strip-all \
+  $SRC web/*.c -o "$OUT"
+ls -la "$OUT"
+
+Patch to id's linuxdoom-1.10
+----------------------------
+--- linuxdoom-1.10/d_main.c	2026-12-16 18:57:29.875340885 +0000
++++ linuxdoom-1.10.web/d_main.c	2026-12-16 19:25:43.427026163 +0000
+@@ -317,6 +317,7 @@
+ 
+ 
+     // normal update
++    wipe = false;  // web: the melt busy-waits for a second, which a browser tab can't do
+     if (!wipe)
+     {
+ 	I_FinishUpdate ();              // page flip or blit buffer
+@@ -1137,14 +1138,14 @@
+     {
+ 	singledemo = true;              // quit after one demo
+ 	G_DeferedPlayDemo (myargv[p+1]);
+-	D_DoomLoop ();  // never returns
++	return;  // web: the page runs the loop through doom_tick() (doom/web/doom_web.c)
+     }
+ 	
+     p = M_CheckParm ("-timedemo");
+     if (p && p < myargc-1)
+     {
+ 	G_TimeDemo (myargv[p+1]);
+-	D_DoomLoop ();  // never returns
++	return;  // web: the page runs the loop through doom_tick() (doom/web/doom_web.c)
+     }
+ 	
+     p = M_CheckParm ("-loadgame");
+@@ -1167,5 +1168,5 @@
+ 
+     }
+ 
+-    D_DoomLoop ();  // never returns
++    return;  // web: the page runs the loop through doom_tick() (doom/web/doom_web.c)
+ }
+--- linuxdoom-1.10/g_game.c	2026-12-16 18:57:29.876037112 +0000
++++ linuxdoom-1.10.web/g_game.c	2026-12-16 19:21:21.565452095 +0000
+@@ -1590,6 +1590,7 @@
+     {
+       fprintf( stderr, "Demo is from a different game version!\n");
+       gameaction = ga_nothing;
++      D_AdvanceDemo ();   // web: Freedoom's demos are for newer engines; go on to the next title page
+       return;
+     }
+     
+--- linuxdoom-1.10/i_system.c	2026-12-16 18:57:29.876037112 +0000
++++ linuxdoom-1.10.web/i_system.c	2026-12-16 19:17:18.756111019 +0000
+@@ -48,7 +48,7 @@
+ 
+ 
+ 
+-int	mb_used = 6;
++int	mb_used = 32;  // web: Freedoom's data and the pre-cached sounds need more than 6 MB
+ 
+ 
+ void
+--- linuxdoom-1.10/m_misc.c	2026-12-16 18:57:29.876037112 +0000
++++ linuxdoom-1.10.web/m_misc.c	2026-12-16 19:17:40.353156126 +0000
+@@ -255,7 +255,7 @@
+ // UNIX hack, to be removed. 
+ #ifdef SNDSERV
+     {"sndserver", (int *) &sndserver_filename, (int) "sndserver"},
+-    {"mb_used", &mb_used, 2},
++    {"mb_used", &mb_used, 32},   // web: was 2 MB; Freedoom needs more
+ #endif
+     
+ #endif
+
+New file: web/doom_web.c
+------------------------------
+// DOOM for the browser: entry points.
+// A browser can't run DOOM's endless D_DoomLoop, so the page calls doom_init() once and then
+// doom_tick() whenever a new game tic (1/35 s) is due; doom_tick() is one pass of that loop.
+// Replaces id's i_main.c.
+//
+// Part of a modified copy of the DOOM source, released by id Software under the GNU GPL v2.
+
+#include "doomdef.h"
+#include "d_main.h"
+#include "d_net.h"
+#include "doomstat.h"
+#include "g_game.h"
+#include "i_sound.h"
+#include "i_system.h"
+#include "i_video.h"
+#include "m_argv.h"
+#include "s_sound.h"
+
+#define EXPORT(name) __attribute__((export_name(#name)))
+
+void D_Display(void);
+
+static char* argv[] = {"doom", 0};
+
+EXPORT(doom_init) void doom_init(void)
+{
+    myargc = 1;
+    myargv = argv;
+    D_DoomMain();          // patched to return instead of entering D_DoomLoop
+    I_InitGraphics();
+}
+
+EXPORT(doom_tick) void doom_tick(void)
+{
+    I_StartFrame();
+    TryRunTics();
+    S_UpdateSounds(players[consoleplayer].mo);
+    D_Display();
+}
+
+New file: web/i_net_web.c
+------------------------------
+// DOOM for the browser: networking. Replaces id's UDP i_net.c with single-player only.
+//
+// Part of a modified copy of the DOOM source, released by id Software under the GNU GPL v2.
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "doomstat.h"
+#include "d_net.h"
+#include "i_net.h"
+
+void I_InitNetwork(void)
+{
+    doomcom = malloc(sizeof(*doomcom));
+    memset(doomcom, 0, sizeof(*doomcom));
+    doomcom->ticdup = 1;
+    doomcom->extratics = 0;
+    netgame = false;
+    doomcom->id = DOOMCOM_ID;
+    doomcom->numplayers = doomcom->numnodes = 1;
+    doomcom->deathmatch = false;
+    doomcom->consoleplayer = 0;
+}
+
+void I_NetCmd(void) {}
+
+New file: web/i_sound_web.c
+------------------------------
+// DOOM for the browser: sound effects.
+// Replaces id's i_sound.c (which mixed into /dev/dsp). Every effect's lump is cached at start-up;
+// starting one hands the page a pointer to its raw DMX data (8-bit unsigned samples after an
+// 8-byte header), with volume (0-127), stereo separation (0-255, 128 = centre) and pitch, and the
+// page plays it with Web Audio. Music is not played.
+//
+// Part of a modified copy of the DOOM source, released by id Software under the GNU GPL v2.
+
+#include <stdio.h>
+#include <string.h>
+
+#include "doomdef.h"
+#include "i_sound.h"
+#include "i_system.h"
+#include "sounds.h"
+#include "w_wad.h"
+#include "z_zone.h"
+
+#define IMPORT(name) __attribute__((import_module("doom"), import_name(#name)))
+
+IMPORT(sound_start) extern void js_sound_start(int handle, const void* data, int length, int vol, int sep, int pitch);
+IMPORT(sound_stop) extern void js_sound_stop(int handle);
+IMPORT(sound_playing) extern int js_sound_playing(int handle);
+IMPORT(sound_update) extern void js_sound_update(int handle, int vol, int sep, int pitch);
+
+static int lengths[NUMSFX];
+static int next_handle = 1;
+
+int I_GetSfxLumpNum(sfxinfo_t* sfx)
+{
+    char name[16];
+    int lump;
+    sprintf(name, "ds%s", sfx->name);
+    lump = W_CheckNumForName(name);
+    return lump >= 0 ? lump : W_GetNumForName("dspistol");   // a sound the data set lacks
+}
+
+void I_InitSound(void)
+{
+    int i;
+    for (i = 1; i < NUMSFX; i++) {
+        if (!S_sfx[i].link) {
+            S_sfx[i].lumpnum = I_GetSfxLumpNum(&S_sfx[i]);
+            S_sfx[i].data = W_CacheLumpNum(S_sfx[i].lumpnum, PU_STATIC);
+            lengths[i] = W_LumpLength(S_sfx[i].lumpnum);
+        }
+    }
+    for (i = 1; i < NUMSFX; i++) {
+        if (S_sfx[i].link) {
+            S_sfx[i].data = S_sfx[i].link->data;
+            lengths[i] = lengths[S_sfx[i].link - S_sfx];
+        }
+    }
+}
+
+int I_StartSound(int id, int vol, int sep, int pitch, int priority)
+{
+    int handle = next_handle++;
+    (void)priority;
+    if (id <= 0 || id >= NUMSFX || !S_sfx[id].data)
+        return handle;
+    js_sound_start(handle, S_sfx[id].data, lengths[id], vol, sep, pitch);
+    return handle;
+}
+
+void I_StopSound(int handle) { js_sound_stop(handle); }
+int I_SoundIsPlaying(int handle) { return js_sound_playing(handle); }
+void I_UpdateSoundParams(int handle, int vol, int sep, int pitch) { js_sound_update(handle, vol, sep, pitch); }
+
+void I_UpdateSound(void) {}
+void I_SubmitSound(void) {}
+void I_ShutdownSound(void) {}
+void I_SetChannels(void) {}
+
+// music: not played
+void I_InitMusic(void) {}
+void I_ShutdownMusic(void) {}
+void I_SetMusicVolume(int volume) { (void)volume; }
+void I_PauseSong(int handle) { (void)handle; }
+void I_ResumeSong(int handle) { (void)handle; }
+int I_RegisterSong(void* data) { (void)data; return 1; }
+void I_PlaySong(int handle, int looping) { (void)handle; (void)looping; }
+void I_StopSong(int handle) { (void)handle; }
+void I_UnRegisterSong(int handle) { (void)handle; }
+
+// m_misc.c keeps this in the config file
+char* sndserver_filename = "";
+
+New file: web/i_video_web.c
+------------------------------
+// DOOM for the browser: video and input.
+// Replaces id's X11 i_video.c. The game draws its 320x200, 8-bit frame into screens[0] (allocated
+// by V_Init); the page reads that buffer and the current palette straight out of WebAssembly
+// memory each frame. Keys arrive from the page through doom_key().
+//
+// Part of a modified copy of the DOOM source, released by id Software under the GNU GPL v2.
+
+#include <string.h>
+
+#include "doomdef.h"
+#include "d_event.h"
+#include "d_main.h"
+#include "i_system.h"
+#include "i_video.h"
+#include "v_video.h"
+
+#define EXPORT(name) __attribute__((export_name(#name)))
+
+static byte palette_rgb[256 * 3];
+static int frames;
+
+void I_InitGraphics(void) {}
+void I_ShutdownGraphics(void) {}
+void I_StartFrame(void) {}
+void I_StartTic(void) {}
+void I_UpdateNoBlit(void) {}
+void I_FinishUpdate(void) { frames++; }
+// I_WaitVBL, I_BeginRead and I_EndRead are in id's i_system.c
+
+void I_ReadScreen(byte* scr) { memcpy(scr, screens[0], SCREENWIDTH * SCREENHEIGHT); }
+
+void I_SetPalette(byte* palette)
+{
+    int i;
+    for (i = 0; i < 256 * 3; i++)
+        palette_rgb[i] = gammatable[usegamma][*palette++];
+}
+
+EXPORT(doom_screen) byte* doom_screen(void) { return screens[0]; }
+EXPORT(doom_palette) byte* doom_palette(void) { return palette_rgb; }
+EXPORT(doom_frames) int doom_frames(void) { return frames; }
+
+// down: 1 key pressed, 0 released. key: a DOOM key code (ASCII, or KEY_* from doomdef.h).
+EXPORT(doom_key) void doom_key(int down, int key)
+{
+    event_t ev;
+    ev.type = down ? ev_keydown : ev_keyup;
+    ev.data1 = key;
+    ev.data2 = ev.data3 = 0;
+    D_PostEvent(&ev);
+}
+
+New file: doom.js (the page side)
+---------------------------------
+// DOOM (id Software's GPL source, built to WebAssembly by doom/build.sh) running in the page.
+//
+// The program is a WASI "reactor": it expects a handful of operating-system calls, which are
+// provided here by a tiny in-memory file system holding the game data (the IWAD) and anything
+// the game writes (its config file, saved games) for as long as the page is open.
+// The page calls tick() whenever a game tic (1/35 s) is due, reads the 320x200 8-bit frame and
+// its palette straight out of memory, and feeds keys in with key().
+
+export const KEY = {   // DOOM's key codes (doomdef.h)
+  RIGHT: 0xae, LEFT: 0xac, UP: 0xad, DOWN: 0xaf, ESCAPE: 27, ENTER: 13, TAB: 9, BACKSPACE: 127,
+  FIRE: 0x80 + 0x1d /* right ctrl */, USE: 32 /* space */, RUN: 0x80 + 0x36 /* right shift */,
+  STRAFE: 0x80 + 0x38 /* right alt */, F1: 0x80 + 0x3b, MINUS: 0x2d, EQUALS: 0x3d,
+};
+
+class Exit extends Error {
+  constructor(code) { super(`DOOM exited (${code})`); this.code = code; }
+}
+
+const E = { SUCCESS: 0, BADF: 8, INVAL: 28, NOENT: 44 };
+
+export async function createDoom({ wasm, iwad, iwadName = "doomu.wad", sound = {}, log = console.log }) {
+  const files = new Map([[iwadName, iwad]]);       // name -> Uint8Array
+  const fds = new Map();                            // fd -> { name, pos } ; 3 is the preopened "."
+  let nextFd = 4;
+  let mem;
+  const u8 = () => new Uint8Array(mem.buffer);
+  const dv = () => new DataView(mem.buffer);
+  const str = (ptr, len) => new TextDecoder().decode(u8().subarray(ptr, ptr + len));
+  const clean = (p) => p.replace(/^(\.\/)+/, "").replace(/^\/+/, "");
+  const lines = { 1: "", 2: "" };
+  const filestat = (buf, size, type) => {
+    const d = dv();
+    for (let i = 0; i < 64; i++) d.setUint8(buf + i, 0);
+    d.setUint8(buf + 16, type);
+    d.setBigUint64(buf + 24, 1n, true);
+    d.setBigUint64(buf + 32, BigInt(size), true);
+  };
+  const grow = (name, size) => {
+    const old = files.get(name) || new Uint8Array(0);
+    if (old.length >= size) return old;
+    const next = new Uint8Array(Math.max(size, old.length * 2));
+    next.set(old);
+    files.set(name, next.subarray(0, size));
+    return files.get(name);
+  };
+
+  const wasi = {
+    args_get: () => E.SUCCESS,
+    args_sizes_get: (c, s) => { dv().setUint32(c, 0, true); dv().setUint32(s, 0, true); return E.SUCCESS; },
+    environ_sizes_get: (c, s) => {
+      const env = ["HOME=.", "DOOMWADDIR=."];
+      dv().setUint32(c, env.length, true);
+      dv().setUint32(s, env.reduce((n, e) => n + e.length + 1, 0), true);
+      return E.SUCCESS;
+    },
+    environ_get: (ptrs, buf) => {
+      const env = ["HOME=.", "DOOMWADDIR=."];
+      const enc = new TextEncoder();
+      env.forEach((e, i) => {
+        dv().setUint32(ptrs + i * 4, buf, true);
+        const b = enc.encode(e + "\0");
+        u8().set(b, buf);
+        buf += b.length;
+      });
+      return E.SUCCESS;
+    },
+    clock_time_get: (id, _prec, out) => {
+      const ms = id === 0 ? Date.now() : performance.now();
+      dv().setBigUint64(out, BigInt(Math.round(ms * 1e6)), true);
+      return E.SUCCESS;
+    },
+    fd_prestat_get: (fd, buf) => {
+      if (fd !== 3) return E.BADF;
+      dv().setUint8(buf, 0); dv().setUint32(buf + 4, 1, true);
+      return E.SUCCESS;
+    },
+    fd_prestat_dir_name: (fd, path, len) => { if (fd !== 3) return E.BADF; u8()[path] = 46; return E.SUCCESS; },
+    fd_fdstat_get: (fd, buf) => {
+      const d = dv();
+      d.setUint8(buf, fd <= 2 ? 2 : fd === 3 ? 3 : 4);
+      d.setUint16(buf + 2, 0, true);
+      d.setBigUint64(buf + 8, 0xffffffffffffffffn, true);
+      d.setBigUint64(buf + 16, 0xffffffffffffffffn, true);
+      return E.SUCCESS;
+    },
+    fd_fdstat_set_flags: () => E.SUCCESS,
+    path_open: (dirfd, _df, path, len, oflags, _rb, _ri, _ff, out) => {
+      const name = clean(str(path, len));
+      if (!files.has(name)) {
+        if (!(oflags & 1)) return E.NOENT;            // O_CREAT
+        files.set(name, new Uint8Array(0));
+      }
+      if (oflags & 8) files.set(name, new Uint8Array(0));   // O_TRUNC
+      const fd = nextFd++;
+      fds.set(fd, { name, pos: 0 });
+      dv().setUint32(out, fd, true);
+      return E.SUCCESS;
+    },
+    path_filestat_get: (_fd, _flags, path, len, buf) => {
+      const name = clean(str(path, len));
+      if (name === "" || name === ".") { filestat(buf, 0, 3); return E.SUCCESS; }
+      if (!files.has(name)) return E.NOENT;
+      filestat(buf, files.get(name).length, 4);
+      return E.SUCCESS;
+    },
+    path_create_directory: () => E.SUCCESS,
+    fd_filestat_get: (fd, buf) => {
+      const f = fds.get(fd);
+      if (!f) { filestat(buf, 0, fd <= 2 ? 2 : 3); return E.SUCCESS; }
+      filestat(buf, files.get(f.name).length, 4);
+      return E.SUCCESS;
+    },
+    fd_read: (fd, iovs, n, nread) => {
+      const f = fds.get(fd);
+      if (!f) { dv().setUint32(nread, 0, true); return fd === 0 ? E.SUCCESS : E.BADF; }
+      const data = files.get(f.name);
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        const ptr = dv().getUint32(iovs + i * 8, true), len = dv().getUint32(iovs + i * 8 + 4, true);
+        const chunk = data.subarray(f.pos, Math.min(data.length, f.pos + len));
+        u8().set(chunk, ptr);
+        f.pos += chunk.length; total += chunk.length;
+        if (chunk.length < len) break;
+      }
+      dv().setUint32(nread, total, true);
+      return E.SUCCESS;
+    },
+    fd_write: (fd, iovs, n, nwritten) => {
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        const ptr = dv().getUint32(iovs + i * 8, true), len = dv().getUint32(iovs + i * 8 + 4, true);
+        const bytes = u8().slice(ptr, ptr + len);
+        if (fd === 1 || fd === 2) {
+          lines[fd] += new TextDecoder().decode(bytes);
+          let k;
+          while ((k = lines[fd].indexOf("\n")) >= 0) { log(lines[fd].slice(0, k)); lines[fd] = lines[fd].slice(k + 1); }
+        } else {
+          const f = fds.get(fd);
+          if (!f) return E.BADF;
+          const data = grow(f.name, f.pos + len);
+          data.set(bytes, f.pos);
+          f.pos += len;
+        }
+        total += len;
+      }
+      dv().setUint32(nwritten, total, true);
+      return E.SUCCESS;
+    },
+    fd_seek: (fd, offset, whence, out) => {
+      const f = fds.get(fd);
+      if (!f) return E.BADF;
+      const size = files.get(f.name).length;
+      const base = whence === 0 ? 0 : whence === 1 ? f.pos : size;
+      f.pos = Math.max(0, base + Number(offset));
+      dv().setBigUint64(out, BigInt(f.pos), true);
+      return E.SUCCESS;
+    },
+    fd_close: (fd) => { fds.delete(fd); return E.SUCCESS; },
+    poll_oneoff: (_in, _out, _n, nevents) => { dv().setUint32(nevents, 0, true); return E.SUCCESS; },
+    proc_exit: (code) => { throw new Exit(code); },
+    random_get: (buf, len) => { crypto.getRandomValues(u8().subarray(buf, buf + len)); return E.SUCCESS; },
+  };
+
+  const doomImports = {
+    sound_start: (h, ptr, len, vol, sep, pitch) => sound.start?.(h, u8().slice(ptr, ptr + len), vol, sep, pitch),
+    sound_stop: (h) => sound.stop?.(h),
+    sound_playing: (h) => (sound.playing?.(h) ? 1 : 0),
+    sound_update: (h, vol, sep, pitch) => sound.update?.(h, vol, sep, pitch),
+  };
+
+  const { instance } = await WebAssembly.instantiate(wasm, { wasi_snapshot_preview1: wasi, doom: doomImports });
+  const x = instance.exports;
+  mem = x.memory;
+  x._initialize();
+
+  let dead = null;
+  const guard = (fn) => {
+    if (dead) return;
+    try { fn(); } catch (e) {
+      dead = e;
+      log(e instanceof Exit ? e.message : `DOOM stopped: ${e.message}`);
+    }
+  };
+  guard(() => x.doom_init());
+
+  return {
+    get dead() { return dead; },
+    tick: () => guard(() => x.doom_tick()),
+    key: (down, code) => guard(() => x.doom_key(down ? 1 : 0, code)),
+    screen: () => new Uint8Array(mem.buffer, x.doom_screen(), 320 * 200),
+    palette: () => new Uint8Array(mem.buffer, x.doom_palette(), 768),
+    frames: () => x.doom_frames(),
+  };
+}
