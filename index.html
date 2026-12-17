@@ -58,7 +58,7 @@ body.menu #lockhint,body.menu #cross,body.menu #label{display:none!important}
 #amphint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:14px;background:var(--panel);padding:6px 12px;border-radius:8px;z-index:4;display:none;pointer-events:none;text-align:center;max-width:calc(100vw - 180px)}
 body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,body.ampmode #seat{display:none!important}
 .applelink{display:inline-flex;align-items:center;font:600 15px/1 "IBM Plex Sans",system-ui,sans-serif;color:#fff;background:#111;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:0 14px;min-height:44px;text-decoration:none}.applelink[hidden]{display:none}
-#closeapp{display:none}body.ampmode #closeapp,body.gbplay #closeapp{display:inline-block}body.gbplay #seat{display:none}
+#closeapp{display:none}body.ampmode #closeapp,body.gbplay #closeapp,body.arcade #closeapp{display:inline-block}body.arcade #c{pointer-events:none}body.arcade #lockhint,body.arcade #cross,body.arcade #seat,body.arcade #label{display:none!important}body.gbplay #seat{display:none}
 @media (pointer:coarse){#amphint .keys-only{display:none}}
 /* ---- 1990s dialog look for the loading and start screens ---- */
 .overlay.desk{background:rgba(0,112,108,.86);background-image:radial-gradient(rgba(0,0,0,.12) 1px,transparent 1.2px);background-size:3px 3px}
@@ -173,6 +173,6 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
   <button id="closeapp" type="button">✕ Close</button>
   <button id="seat" type="button">Sit at the desk</button>
 </div>
-<script src="app.js?v=52"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>
