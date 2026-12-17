@@ -57,6 +57,7 @@ body.locked #lockhint{display:block}body.locked .hud{display:none}
 body.menu #lockhint,body.menu #cross,body.menu #label{display:none!important}
 #amphint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:14px;background:var(--panel);padding:6px 12px;border-radius:8px;z-index:4;display:none;pointer-events:none;text-align:center;max-width:calc(100vw - 180px)}
 body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,body.ampmode #seat{display:none!important}
+.applelink{display:inline-flex;align-items:center;font:600 15px/1 "IBM Plex Sans",system-ui,sans-serif;color:#fff;background:#111;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:0 14px;min-height:44px;text-decoration:none}.applelink[hidden]{display:none}
 #leavepc{display:none}body.ampmode #leavepc{display:inline-block}
 @media (pointer:coarse){#amphint .keys-only{display:none}}
 /* ---- 1990s dialog look for the loading and start screens ---- */
@@ -129,7 +130,7 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
       </dl>
     </div>
     <p class="tip">Try the drawers, keyboard tray, computer, TV, lamp, phone, speakers, printer and CDs. Pick up the Game Boy to play DOOM, or turn on the computer and click its screen to play DOOM or music.</p>
-    <p class="credits">Game Boy and computer: <a href="https://github.com/id-Software/DOOM">DOOM</a> by id Software (GNU GPL v2; <a href="doom-source-changes.txt">our changes and how to build it</a>) with <a href="https://freedoom.github.io/">Freedoom</a> game data (<a href="freedoom-license.txt">BSD licence</a>). The music player's songs are original tracks made for this room.</p>
+    <p class="credits">Game Boy and computer: <a href="https://github.com/id-Software/DOOM">DOOM</a> by id Software (GNU GPL v2; <a href="doom-source-changes.txt">our changes and how to build it</a>) with <a href="https://freedoom.github.io/">Freedoom</a> game data (<a href="freedoom-license.txt">BSD licence</a>). The music player's own songs are original tracks made for this room; song previews come from Apple Music.</p>
     <div class="actions"><button id="go" type="button">Enter the room</button></div>
   </div>
 </div></div>
@@ -157,9 +158,10 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
 <div id="stick"><div id="knob"></div></div>
 <div class="hud">
   <button id="help-btn" class="ghost" type="button" aria-label="Controls">?</button>
+  <a id="amplink" class="applelink" target="_blank" rel="noopener" hidden>Listen on Apple Music ↗</a>
   <button id="leavepc" type="button">Leave computer</button>
   <button id="seat" type="button">Sit at the desk</button>
 </div>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
