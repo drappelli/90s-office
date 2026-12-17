@@ -88,14 +88,14 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
 .win .actions{display:flex;justify-content:flex-end;margin-top:4px}
 .win button{font:400 15px/1 Tahoma,Verdana,sans-serif;color:#000;background:#c3c3c3;border:0;border-radius:0;padding:10px 22px;min-height:40px;min-width:150px;cursor:pointer;
   box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
-.win button#go{box-shadow:0 0 0 1px #000,inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;font-weight:700;width:auto}
+.win button#go,.win button#connect{box-shadow:0 0 0 1px #000,inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;font-weight:700;width:auto}
 .win button:active{box-shadow:0 0 0 1px #000,inset 1px 1px #0a0a0a,inset -1px -1px #fff,inset 2px 2px #808080;padding:11px 21px 9px 23px}
 .win button:focus-visible{outline:1px dotted #000;outline-offset:-6px}
 .win .sunken{background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #0a0a0a,inset -2px -2px #dfdfdf;padding:3px}
 #bar-wrap.sunken{height:24px;border-radius:0;margin:12px 0 8px;overflow:hidden}
 #bar.blocks{height:100%;width:0;background:repeating-linear-gradient(90deg,#000080 0 12px,transparent 12px 15px);transition:width .2s}
 #progress.status{font-size:14px;color:#000}
-@media (max-width:420px){.win button,.win button#go{min-width:0;width:100%}.win .actions{display:block}}
+@media (max-width:420px){.win button,.win button#go,.win button#connect{min-width:0;width:100%}.win .actions{display:block}}
 @media (prefers-reduced-motion:reduce){#bar{transition:none}}
 </style>
 </head>
@@ -103,10 +103,20 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
 <canvas id="c" aria-label="3D view of a 1990s home office"></canvas>
 
 <div id="loading" class="overlay desk"><div class="win" role="dialog" aria-labelledby="load-title">
-  <div class="win-title"><i class="ico" aria-hidden="true"></i><span class="t" id="load-title">Loading - 1990s home office</span></div>
+  <div class="win-title"><i class="ico" aria-hidden="true"></i><span class="t" id="load-title">Connect To</span></div>
   <div class="win-body">
-    <p>Loading the room…</p>
-    <div id="bar-wrap" class="sunken"><div id="bar" class="blocks"></div></div>
+    <div id="dial">
+      <p style="margin:0 0 4px"><b>The 90s Office</b></p>
+      <p style="margin:0 0 14px;font-size:14px">Phone number: 555-0199 · Dial from: Home</p>
+      <div class="actions"><button id="connect" type="button">Connect</button></div>
+    </div>
+    <div id="dialing" hidden>
+      <p id="dial-msg">Dialing…</p>
+      <div id="bar-wrap" class="sunken"><div id="bar" class="blocks"></div></div>
+      <div id="progress" class="status">Starting</div>
+    </div>
+  </div>
+</div></div>
     <div id="progress" class="status">Starting</div>
     <p id="modem-tap" class="status" hidden style="margin:10px 0 0;font-size:13px">🔊 Click or tap anywhere to hear the modem connect</p>
   </div>
@@ -163,6 +173,6 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
   <button id="closeapp" type="button">✕ Close</button>
   <button id="seat" type="button">Sit at the desk</button>
 </div>
-<script src="app.js?v=45"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>
