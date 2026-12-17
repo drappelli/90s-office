@@ -58,7 +58,7 @@ body.menu #lockhint,body.menu #cross,body.menu #label{display:none!important}
 #amphint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:14px;background:var(--panel);padding:6px 12px;border-radius:8px;z-index:4;display:none;pointer-events:none;text-align:center;max-width:calc(100vw - 180px)}
 body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,body.ampmode #seat{display:none!important}
 .applelink{display:inline-flex;align-items:center;font:600 15px/1 "IBM Plex Sans",system-ui,sans-serif;color:#fff;background:#111;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:0 14px;min-height:44px;text-decoration:none}.applelink[hidden]{display:none}
-#leavepc{display:none}body.ampmode #leavepc{display:inline-block}
+#closeapp{display:none}body.ampmode #closeapp,body.gbplay #closeapp{display:inline-block}body.gbplay #seat{display:none}
 @media (pointer:coarse){#amphint .keys-only{display:none}}
 /* ---- 1990s dialog look for the loading and start screens ---- */
 .overlay.desk{background:rgba(0,112,108,.86);background-image:radial-gradient(rgba(0,0,0,.12) 1px,transparent 1.2px);background-size:3px 3px}
@@ -152,7 +152,7 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
     </div>
   </div>
 </div></div>
-<div id="amphint">Click the player's buttons, sliders and songs<span class="keys-only"> · <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd> back / play / pause / stop / next · <kbd>↑</kbd><kbd>↓</kbd> volume · <kbd>Q</kbd> leave</span></div>
+<div id="amphint">Click the player's buttons, sliders and songs<span class="keys-only"> · <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd> back / play / pause / stop / next · <kbd>↑</kbd><kbd>↓</kbd> volume · <kbd>Q</kbd> close</span></div>
 <div id="lockhint">Click the couch to sit · C to sit or stand · M to mute sound · Esc to free the mouse</div>
 <div id="cross"></div>
 <div id="label" hidden></div>
@@ -160,9 +160,9 @@ body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,b
 <div class="hud">
   <button id="help-btn" class="ghost" type="button" aria-label="Controls">?</button>
   <a id="amplink" class="applelink" target="_blank" rel="noopener" hidden>Listen on Apple Music ↗</a>
-  <button id="leavepc" type="button">Leave computer</button>
+  <button id="closeapp" type="button">✕ Close</button>
   <button id="seat" type="button">Sit at the desk</button>
 </div>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=44"></script>
 </body>
 </html>
