@@ -48,6 +48,17 @@ body.gbplay #gbhint{display:block}body.gbplay #lockhint,body.gbplay #cross{displ
 body.locked #lockhint{display:block}body.locked .hud{display:none}
 #stick{position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:none;z-index:3;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.6)}
+#pcmenu{position:fixed;inset:0;display:grid;place-items:center;padding:20px;z-index:6;background:rgba(0,0,0,.25)}
+#pcmenu[hidden]{display:none}
+#pcmenu .win{max-width:340px}
+#pcmenu .menu-list{display:grid;gap:8px;margin:4px 0 0}
+#pcmenu .menu-list button{width:100%;min-width:0;text-align:left;display:flex;align-items:center;gap:10px}
+#pcmenu .menu-list button .mi{width:22px;height:22px;flex:none;display:grid;place-items:center;font:700 13px/1 Tahoma,Verdana,sans-serif;color:#fff;box-shadow:inset -1px -1px #404040,inset 1px 1px #fff}
+body.menu #lockhint,body.menu #cross,body.menu #label{display:none!important}
+#amphint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:14px;background:var(--panel);padding:6px 12px;border-radius:8px;z-index:4;display:none;pointer-events:none;text-align:center;max-width:calc(100vw - 180px)}
+body.ampmode #amphint{display:block}body.ampmode #lockhint,body.ampmode #cross,body.ampmode #seat{display:none!important}
+#leavepc{display:none}body.ampmode #leavepc{display:inline-block}
+@media (pointer:coarse){#amphint .keys-only{display:none}}
 /* ---- 1990s dialog look for the loading and start screens ---- */
 .overlay.desk{background:rgba(0,112,108,.86);background-image:radial-gradient(rgba(0,0,0,.12) 1px,transparent 1.2px);background-size:3px 3px}
 #loading.desk{background-color:#00706c}
@@ -117,8 +128,8 @@ body.locked #lockhint{display:block}body.locked .hud{display:none}
         <dt>Tap</dt><dd>Use something</dd></span>
       </dl>
     </div>
-    <p class="tip">Try the drawers, keyboard tray, computer, TV, lamp, phone, speakers, printer and CDs. Pick up the Game Boy, or turn on the computer and click its screen, to play DOOM.</p>
-    <p class="credits">Game Boy and computer: <a href="https://github.com/id-Software/DOOM">DOOM</a> by id Software (GNU GPL v2; <a href="doom-source-changes.txt">our changes and how to build it</a>) with <a href="https://freedoom.github.io/">Freedoom</a> game data (<a href="freedoom-license.txt">BSD licence</a>).</p>
+    <p class="tip">Try the drawers, keyboard tray, computer, TV, lamp, phone, speakers, printer and CDs. Pick up the Game Boy to play DOOM, or turn on the computer and click its screen to play DOOM or music.</p>
+    <p class="credits">Game Boy and computer: <a href="https://github.com/id-Software/DOOM">DOOM</a> by id Software (GNU GPL v2; <a href="doom-source-changes.txt">our changes and how to build it</a>) with <a href="https://freedoom.github.io/">Freedoom</a> game data (<a href="freedoom-license.txt">BSD licence</a>). The music player's songs are original tracks made for this room.</p>
     <div class="actions"><button id="go" type="button">Enter the room</button></div>
   </div>
 </div></div>
@@ -126,14 +137,29 @@ body.locked #lockhint{display:block}body.locked .hud{display:none}
 <div id="tag">Rough build · placeholders where assets are still to come</div>
 <div id="remotehint" hidden>Click the remote's buttons: <b>REW</b>, <b>FF</b>, <b>▶II</b> (play / pause), <b>STOP</b>, <b>VOL</b>, <b>CH</b>, <b>3 4 5</b>, <b>MUTE</b>, <b>POWER</b> · or ← → ↑ ↓, <kbd>Space</kbd> pause · <kbd>Esc</kbd> or click away to put it down</div>
 <div id="gbhint">Arrows move · <kbd>Z</kbd> fire · <kbd>X</kbd> open doors · <kbd>Enter</kbd> start · <kbd>Tab</kbd> map · <kbd>Backspace</kbd> menu · <kbd>Q</kbd> <span id="gbhint-q">put it down</span></div>
+<div id="pcmenu" hidden><div class="win" role="dialog" aria-labelledby="pm-title">
+  <div class="win-title"><i class="ico" aria-hidden="true"></i><span class="t" id="pm-title">My Computer</span>
+    <span class="box" aria-hidden="true">×</span></div>
+  <div class="win-body">
+    <p>What do you want to do?</p>
+    <div class="menu-list">
+      <button id="pm-doom" type="button"><span class="mi" style="background:#8a1a10">D</span>Play DOOM</button>
+      <button id="pm-music" type="button"><span class="mi" style="background:#2b2d3a;color:#21e33f">♪</span><span id="pm-music-t">Music player</span></button>
+      <button id="pm-off" type="button"><span class="mi" style="background:#606060">⏻</span>Turn off computer</button>
+      <button id="pm-cancel" type="button"><span class="mi" style="background:#c3c3c3;color:#000">×</span>Cancel</button>
+    </div>
+  </div>
+</div></div>
+<div id="amphint">Click the player's buttons, sliders and songs<span class="keys-only"> · <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd> back / play / pause / stop / next · <kbd>↑</kbd><kbd>↓</kbd> volume · <kbd>Q</kbd> leave</span></div>
 <div id="lockhint">Click the couch to sit · C to sit or stand · M to mute sound · Esc to free the mouse</div>
 <div id="cross"></div>
 <div id="label" hidden></div>
 <div id="stick"><div id="knob"></div></div>
 <div class="hud">
   <button id="help-btn" class="ghost" type="button" aria-label="Controls">?</button>
+  <button id="leavepc" type="button">Leave computer</button>
   <button id="seat" type="button">Sit at the desk</button>
 </div>
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>
